@@ -1,0 +1,10 @@
+# torch and torchvision are preinstalled on Google Colab (GPU runtime) - do not reinstall them.
+datasets
+huggingface_hub
+pillow
+numpy
+pandas
+matplotlib
+nltk
+pyyaml
+tabulate

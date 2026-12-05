@@ -1,0 +1,48 @@
+# Every value below is read by the notebook / src code (nothing is hard-coded elsewhere).
+data:
+  dataset_name: "daniel3303/StoryReasoning"
+  streaming: true          # true = read shards lazily (no full download); false = full download
+  shuffle_buffer: 300
+  min_frames: 4
+  max_frames: 10
+  target_samples: 200
+  train_ratio: 0.8
+  val_ratio: 0.1           # test = remainder (0.1)
+  seed: 42
+
+image:
+  size: 224
+
+text:
+  max_len: 64              # tokens per frame description (incl. <sos>/<eos>)
+  min_word_freq: 2
+
+model:
+  embed_dim: 256
+  hidden_dim: 512
+  fused_dim: 512
+  num_heads: 4             # used by the cross-attention fusion only
+  dropout: 0.3
+
+training:
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  epochs: 20
+  patience: 4              # early stopping on val (text loss + cosine loss)
+  grad_clip: 1.0
+  max_gen_len: 64
+  seeds: [0, 1, 2]
+  reuse_checkpoints: true  # delete results/<variant> if you change the config
+
+loss:
+  lambda_img: 1.0
+  lambda_nce: 0.5
+  temperature: 0.1
+
+# Ablation grid. Primary contrast (pre-registered): xattn_nce vs baseline.
+experiments:
+  baseline:   {fusion: concat,     nce: false}
+  concat_nce: {fusion: concat,     nce: true}
+  xattn:      {fusion: cross_attn, nce: false}
+  xattn_nce:  {fusion: cross_attn, nce: true}
