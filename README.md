@@ -5,12 +5,12 @@
 ## 1. Summary
 Given the first *K* (image, text) frames of a movie-style story, the model predicts frame *K+1*: its **description** (LSTM decoder, teacher forced, greedy at test time) and its **image embedding** (regression onto frozen ResNet18 features, evaluated by retrieval).
 
-**Innovation.** The baseline fuses each frame with *concatenation*. The improved model uses (i) **bidirectional cross-attention** between the words of a frame and the 7x7 grid of image regions, and (ii) a symmetric in-batch **InfoNCE** loss on the predicted image embedding. Four variants (baseline, +InfoNCE, +cross-attention, both) are trained with 3 seeds each so each change can be assessed separately.
+**Innovation.** The baseline fuses each frame with *concatenation*. The improved model uses (i) **bidirectional cross-attention** between the words of a frame and the 7x7 grid of image regions, and (ii) a symmetric in-batch **InfoNCE** loss on the predicted image embedding. Each of the 4 variants (baseline, +InfoNCE, +cross-attention, both) is trained with 3 seeds, allowing for a separate assessment of each variant.
 
-> **Results:** run `experiments.ipynb`; it writes `results/summary.md` (metrics and confidence intervals) and all figures. Paste those tables into Section 6 before submitting. The numbers here must come from *your* run.
+> **Results:** run `experiments.ipynb`; writes `results/summary.md` (metrics+confidence intervals) and all figures. Copy and paste those tables into Section 6 before turning them in. The numbers listed here should be from actual race.
 
 ## 2. Data
-`daniel3303/StoryReasoning` (Oliveira & Matos, 2025): movie-frame stories with grounded text. The notebook streams the dataset, keeps stories with 4-10 frames and non-empty text for every frame, samples 200 (seed 42) and splits **by story** 160/20/20. Each story of *n* frames yields *n-1* prefix examples, so train/val/test contain a few hundred to ~1k prefixes each (exact counts are printed by the notebook). Grounding tags (`<gdo>`, `<gda>`, `<gdl>`) are stripped, the vocabulary comes from training text only (min frequency 2), and frame text is truncated at 64 tokens.
+`daniel3303/StoryReasoning` (Oliveira & Matos, 2025): Based on text, create stories about movie frames. The notebook streams the dataset, retains stories having 4-10 frames and frames with full-length text (keeps 160/20/20 for 200 samples with random sampling seed 42).  Each story of *n* frames yields *n-1* prefix examples, so train/val/test contain a few hundred to ~1k prefixes each (exact counts are printed by the notebook). Grounding tags (`<gdo>`, `<gda>`, `<gdl>`) are stripped, the vocabulary comes from training text only (min frequency 2), and frame text is truncated at 64 tokens.
 
 ## 3. Architecture
 | Stage | Implementation |
@@ -32,29 +32,29 @@ Image targets are standardised with training-set mean/std. Early stopping and ch
 Decision rule (fixed beforehand): metrics averaged over 3 seeds; a cluster bootstrap over test **stories** (5000 resamples, paired) gives 95% intervals; H1 is supported for a metric only if its interval excludes 0 in the predicted direction. Pre-registration posted on Blackboard on: `<date / link>`.
 
 ## 5. Evaluation
-Perplexity (teacher-forced, token-weighted), BLEU-4 (greedy generation, smoothed sentence BLEU), retrieval top-1/top-5 of the true next frame among all test targets (chance = 1/N), and collapse diagnostics (std and mean pairwise cosine of predicted embeddings). Retrieval and BLEU are noisy at this test size; differences of one or two retrieved items are not meaningful, which is why intervals are reported.
+Perplexity (teacher-forced, token-weighted), the BLEU-4 score for using an artificially generated sentence (smoothed sentence BLEU), the percentile of the correct next frame amongst all test targets (chance = 1/N), and the collapse diagnostics (std and mean pairwise cosine of predicted embeddings). Retrieval and BLEU are noisy at this test size, their differences do not really matter because they are +/- 1 or 2 retrieved items; thus intervals are reported.
 
 ## 6. Results
-*Paste `results/summary.md` here, then interpret honestly: which intervals exclude 0, which ablation drives any change, and whether collapse diagnostics moved.*
+*Copy and paste the `results/summary.md` here and then interpret candidly: if there are any intervals that are missing with 0 set as the ablation, do any current intervals remain fixed with ablation, and did the collapse diagnostics shift, Check it.*
 
 ![val curves](results/val_curves.png) ![collapse](results/collapse.png)
 
 ## 7. Explainability
-1. **History attention** (`results/attn_history_*.png`): average additive-attention weight by distance from the prediction point.
-2. **Attention-necessity check:** losses with learned vs uniform history weights (printed in the notebook).
-3. **Word -> region cross-attention maps** (`results/region_attn_*.png`) for the improved model.
+1. **History attention** (`results/attn_history_*.png`): average additive-attention weight of the neuron directly closest to the prediction point.
+2. **Attention-necessity check:** Losses with learned and uniform history weights (found in printed notebook).
+3. **Word -> region cross-attention maps** (`results/region_attn_*.png`) of the improved model.
 
 *Add 2-3 sentences of interpretation. Attention weights show where the model looks, not proof of causal importance; the uniform-weights check is a first sanity test.*
 
 ## 8. Limitations
-Small data (200 stories), frozen ImageNet features, word-level vocabulary, greedy decoding, and image "generation" is embedding prediction rather than pixel synthesis. The improved model also sees the spatial grid while the baseline sees only the pooled vector, so the cross-attention contrast includes that extra information. Only 20 test stories, so conclusions are tentative.
-An 8B model (`daniel3303/QwenStoryteller`) is provided as an optional qualitative reference only; it was trained on this dataset and is not a comparable baseline.
+Small data (200 stories), image “generation” is embedding predictions, not synthesizing pixels, frozen ImageNet features, word-level vocabulary, and greedy decoding are strategies used. The other model also incorporates the spatial grid but not the baseline model, thus adding additional information to the contrast that incorporates the cross-attention. This is only 20 test stories and inferences are tentative.
+An 8B model (`daniel3303/QwenStoryteller`) is included as an optional qualitative baseline only; it is a model trained on this dataset and not a comparable baseline
 
 ## 9. How to run (Google Colab)
-1. Upload this folder to `MyDrive/story_project/` (or change `PROJECT_ROOT` in the notebook).
-2. Runtime → GPU; open `experiments.ipynb`; run all cells in order. The first cell installs `requirements.txt`; the dataset is streamed from HuggingFace (run `notebook_login()` only if asked).
-3. Outputs go to `results/` (checkpoints, per-run metrics, figures, `summary.md`). Re-running reuses checkpoints; delete `results/<variant>` after changing `config.yaml`.
-4. All hyper-parameters live in `config.yaml`; seeds are fixed.
+1.	Copy this folder into `MyDrive/story_project/` (or anywhere else in the notebook).
+2.	Please read the comments and run all cells in order in `experiments.ipynb`. These cells should be run in order, with the interpretation of the comments. The first cell is for installing `requirements.txt`; the dataset is streamed from HuggingFace and only use notebook_login() when prompted.
+3.	Outputs will be written into results/ (checkpoints, per-run metrics, figure/ and `summary.md`). To re-run, reuse checkpoints (to delete `results/<variant>` after changing the `config.yaml file`).
+4.	Tune all the hyperparameters in `config.yaml`, and set seeds as their value.
 
 ## 10. Repository
 ```
